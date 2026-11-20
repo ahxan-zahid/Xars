@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Garage Telemetry</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="explain">
+<div class="app">
+
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <span class="brand-rule"></span>
+      <div>
+        <div class="brand-name">Garage</div>
+        <div class="brand-sub">OBD telemetry</div>
+      </div>
+    </a>
+
+    <div class="topbar-mid">
+      <nav class="tabs" aria-label="Sections">
+        <a href="#/" data-tab="garage">Garage</a>
+        <a href="#/live" data-tab="live"><span class="tab-dot" id="live-dot"></span>Live</a>
+        <a href="/decode/" data-tab="decode">Decode</a>
+      </nav>
+      <div class="status" id="status" data-state="idle">
+        <span class="dot"></span>
+        <span class="status-label" id="status-label">No session</span>
+        <span class="status-detail" id="status-detail"></span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="live-only meta hide-sm"><span class="k">Protocol</span><span class="v" id="protocol">—</span></div>
+      <div class="live-only meta hide-md"><span class="k">Log</span><span class="v" id="logfile">—</span></div>
+      <div class="live-only meta"><span class="k">Session</span><span class="v num" id="session">0:00</span></div>
+      <button class="chip-btn live-only" id="btn-explain" aria-pressed="true" title="Show what each reading means">Explain</button>
+      <button class="chip-btn icon live-only" id="btn-full" title="Full screen" aria-label="Full screen">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>
+      </button>
+      <button class="btn primary garage-only" data-action="start">Start session</button>
+    </div>
+  </header>
+
+  <!-- ============================================================ GARAGE -->
+  <section class="view" id="view-garage" hidden>
+    <div class="page-head">
+      <div>
+        <div class="label">Your garage</div>
+        <h1 class="title">Cars</h1>
+        <p class="sub" id="garage-sub"></p>
+      </div>
+      <div class="actions">
+        <button class="btn" data-action="add-car">Add car</button>
+      </div>
+    </div>
+    <div class="cards" id="car-cards"></div>
+  </section>
+
+  <!-- ============================================================ CAR -->
+  <section class="view" id="view-car" hidden>
+    <a class="back" href="#/">‹ Garage</a>
+    <div class="page-head">
+      <div>
+        <div class="label" id="car-make"></div>
+        <h1 class="title" id="car-name"></h1>
+        <div class="plate-row" id="car-plate"></div>
+      </div>
+      <div class="actions">
+        <button class="btn" data-action="edit-car">Edit details</button>
+        <button class="btn primary" data-action="start-this">Start session</button>
+      </div>
+    </div>
+    <div class="spec-grid" id="car-specs"></div>
+    <div class="stat-row" id="car-stats"></div>
+    <div class="panel">
+      <div class="panel-head"><span class="label">Session history</span><span class="muted small" id="hist-count"></span></div>
+      <div class="table-wrap">
+        <table class="history" id="history">
+          <thead><tr>
+            <th>Date</th><th>Label</th><th class="r">Duration</th><th class="r">Distance</th><th class="r">Top speed</th>
+            <th class="r">Lowest RPM</th><th class="r">Max coolant</th><th class="r">Stalls</th><th class="r">Marks</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="empty" id="hist-empty" hidden>No sessions yet. Start one with the ignition on, parked, then drive.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ SESSION -->
+  <section class="view" id="view-session" hidden>
+    <a class="back" id="sess-back" href="#/">‹ Car</a>
+    <div class="page-head">
+      <div>
+        <div class="label" id="sess-car"></div>
+        <h1 class="title" id="sess-title"></h1>
+        <p class="sub" id="sess-sub"></p>
+      </div>
+      <div class="actions">
+        <div class="seg" id="replay-speed" role="group" aria-label="Replay speed">
+          <button data-speed="1" class="on">1×</button><button data-speed="4">4×</button><button data-speed="16">16×</button>
+        </div>
+        <button class="btn" data-action="replay">Replay</button>
+        <a class="btn" id="sess-analyse" title="Fuel trims, idle by lever position, warm-up and stalls, explained">Analyse</a>
+        <a class="btn" id="sess-download" download>Download CSV</a>
+      </div>
+    </div>
+    <div class="stat-row" id="sess-stats"></div>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="label">Readings</span>
+        <span class="muted small">Pick what to plot. Hover to read values; marks are the vertical lines.</span>
+      </div>
+      <div class="chips" id="sess-series"></div>
+      <div class="multi" id="sess-charts"></div>
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-head"><span class="label">Marks</span></div>
+        <ol class="mark-list static" id="sess-marks"></ol>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="label">Log details</span><span class="muted small">Adapter, reading tiers and start / end values</span></div>
+        <pre class="info" id="sess-info"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ LIVE -->
+  <section class="view" id="view-live" hidden>
+    <div class="live-empty" id="live-empty" hidden>
+      <div class="label">Live</div>
+      <h1 class="title">No session running</h1>
+      <p class="sub">Choose a car and the adapter. Ignition on, parked. Never run the engine in a closed garage.</p>
+      <button class="btn primary" data-action="start">Start session</button>
+    </div>
+
+    <div id="live-body">
+      <div class="session-bar">
+        <div class="session-car">
+          <span class="label" id="live-kind">Live</span>
+          <span class="session-name" id="live-car">—</span>
+          <span class="plate small-plate" id="live-plate" hidden></span>
+        </div>
+        <button class="btn danger-outline" data-action="stop">End session</button>
+      </div>
+
+      <div class="alerts" id="alerts" aria-live="polite"></div>
+
+      <main class="cluster">
+        <section class="side side-left">
+          <div class="readout readout-hero" data-key="SPEED">
+            <div class="label">Speed</div>
+            <div class="value"><span class="num" data-num>—</span><span class="unit">km/h</span></div>
+            <div class="scale"><i data-fill></i></div>
+            <div class="age" data-age></div>
+          </div>
+          <div class="hbar" data-key="THROTTLE_POS">
+            <div class="hbar-head"><span class="label">Throttle</span><span class="hbar-val"><span class="num" data-num>—</span><span class="unit">%</span></span></div>
+            <div class="scale"><i data-fill></i></div>
+            <p class="hint">How far the throttle is open. Closed throttle often reads above 0%: note what yours shows at idle.</p>
+          </div>
+          <div class="hbar" data-key="ENGINE_LOAD">
+            <div class="hbar-head"><span class="label">Engine load</span><span class="hbar-val"><span class="num" data-num>—</span><span class="unit">%</span></span></div>
+            <div class="scale"><i data-fill></i></div>
+            <p class="hint">How hard the engine is working, compared with the most it could do at this RPM.</p>
+          </div>
+        </section>
+
+        <section class="tach-wrap">
+          <div class="tach" id="tach">
+            <svg id="tach-svg" viewBox="0 0 440 440" aria-hidden="true"></svg>
+            <div class="tach-center">
+              <div class="label">Engine speed</div>
+              <div class="tach-num num" id="rpm">—</div>
+              <div class="unit">r/min</div>
+              <div class="tach-sub">
+                <span id="idle-legend"><span class="swatch idle"></span>Idle spec <b class="num" id="idle-spec">—</b></span>
+                <span>Lowest, last 60 s <b class="num" id="rpm-min">—</b></span>
+              </div>
+            </div>
+            <div class="tach-overlay" id="tach-overlay">Waiting for the car</div>
+          </div>
+        </section>
+
+        <section class="side side-right">
+          <div class="readout" data-key="COOLANT_TEMP">
+            <div class="label">Coolant</div>
+            <div class="value"><span class="num" data-num>—</span><span class="unit">°C</span></div>
+            <div class="thermo">
+              <div class="thermo-track"><span class="thermo-band"></span><i class="thermo-mark" data-mark></i></div>
+              <div class="thermo-scale"><span>40</span><span>80</span><span>120</span></div>
+            </div>
+            <p class="hint">Engine temperature from the ECU's own sensor. It should rise smoothly, then settle. The shaded band (80–95 °C) is a general warm range, not a spec for any one car.</p>
+            <div class="age" data-age></div>
+          </div>
+          <div class="readout" data-key="VOLTAGE">
+            <div class="label">Battery</div>
+            <div class="value"><span class="num" data-num>—</span><span class="unit">V</span></div>
+            <div class="caption" id="volt-caption">—</div>
+            <p class="hint">Measured by the adapter. Engine running: expect about 13.8–14.5 V. Engine off: about 12.6 V means fully charged.</p>
+            <div class="age" data-age></div>
+          </div>
+        </section>
+      </main>
+
+      <section class="tiles">
+        <article class="tile" data-key="INTAKE_PRESSURE">
+          <header><span class="label">Intake pressure</span><span class="age" data-age></span></header>
+          <div class="value"><span class="num" data-num>—</span><span class="unit">kPa</span></div>
+          <div class="scale"><i data-fill></i></div>
+          <p class="hint">Engine vacuum. Low at idle, rising toward outside air pressure (about 100 kPa at sea level) at full throttle.</p>
+        </article>
+        <article class="tile" data-key="TIMING_ADVANCE">
+          <header><span class="label">Ignition timing</span><span class="age" data-age></span></header>
+          <div class="value"><span class="num" data-num>—</span><span class="unit">° BTDC</span></div>
+          <div class="scale"><i data-fill></i></div>
+          <p class="hint">Degrees before the piston reaches the top when the spark fires. The ECU moves this constantly; some movement at idle is normal.</p>
+        </article>
+        <article class="tile" data-key="SHORT_FUEL_TRIM_1">
+          <header><span class="label">Short-term trim</span><span class="age" data-age></span></header>
+          <div class="value"><span class="num" data-num>—</span><span class="unit">%</span></div>
+          <div class="diverge"><span class="band"></span><span class="zero"></span><i data-fill></i></div>
+          <p class="hint">The ECU's quick fuel correction. + means adding fuel (engine running lean). Typical: within ±10% (shaded).</p>
+        </article>
+        <article class="tile" data-key="LONG_FUEL_TRIM_1">
+          <header><span class="label">Long-term trim</span><span class="age" data-age></span></header>
+          <div class="value"><span class="num" data-num>—</span><span class="unit">%</span></div>
+          <div class="diverge"><span class="band"></span><span class="zero"></span><i data-fill></i></div>
+          <p class="hint">The learned correction. A big + at idle that shrinks as revs rise is a classic sign of a vacuum leak.</p>
+        </article>
+        <article class="tile" data-key="O2_B1S1">
+          <header><span class="label">O2 sensor</span><span class="age" data-age></span></header>
+          <div class="value"><span class="num" data-num>—</span><span class="unit">V</span></div>
+          <canvas class="spark" id="o2-spark" height="28"></canvas>
+          <p class="hint">Exhaust oxygen. Warm and healthy, it flips between about 0.1 and 0.9 V. Read every few seconds here: too slow to judge how fast it switches.</p>
+        </article>
+        <article class="tile" data-key="INTAKE_TEMP">
+          <header><span class="label">Intake air</span><span class="age" data-age></span></header>
+          <div class="value"><span class="num" data-num>—</span><span class="unit">°C</span></div>
+          <div class="scale"><i data-fill></i></div>
+          <p class="hint">Temperature of the air going into the engine. Hotter air holds less oxygen, so slightly less power.</p>
+        </article>
+      </section>
+
+      <section class="lower">
+        <div class="panel trend">
+          <div class="panel-head">
+            <div class="legend">
+              <span class="label">Trend</span>
+              <span class="key"><i class="k-rpm"></i>RPM</span>
+              <span class="key"><i class="k-speed"></i>Speed</span>
+              <span class="key" id="idle-key"><i class="k-idle"></i>Idle spec</span>
+            </div>
+            <div class="seg" id="win" role="group" aria-label="Time window">
+              <button data-win="60" class="on">1 min</button>
+              <button data-win="300">5 min</button>
+              <button data-win="900">15 min</button>
+            </div>
+          </div>
+          <div class="chart" id="chart-wrap">
+            <canvas id="chart"></canvas>
+            <div class="tip" id="tip"></div>
+          </div>
+        </div>
+
+        <div class="panel marks">
+          <div class="panel-head">
+            <span class="label">Mark a moment</span>
+            <span class="kbd-hint" id="kbd-hint"></span>
+          </div>
+          <div class="seg lever" id="lever" role="group" aria-label="Gear lever"></div>
+          <div class="mark-row">
+            <button class="toggle" id="t-ac" data-on="AC on" data-off="AC off"><span class="pip"></span>AC</button>
+            <button class="toggle" id="t-load" data-on="Lights + fan on" data-off="Lights + fan off"><span class="pip"></span>Lights + fan</button>
+            <button class="danger" id="b-stall">Stalled</button>
+          </div>
+          <form class="note" id="note-form" autocomplete="off">
+            <input id="note-input" maxlength="60" placeholder="Add a note…" aria-label="Note">
+            <button type="submit">Add</button>
+          </form>
+          <ol class="mark-list" id="mark-list"></ol>
+        </div>
+      </section>
+
+      <section class="panel more" id="more-panel" hidden>
+        <div class="panel-head">
+          <span class="label">Everything else the car reports</span>
+          <span class="muted small">Each refreshes every few seconds, in turn</span>
+        </div>
+        <div class="more-grid" id="more-grid"></div>
+      </section>
+    </div>
+  </section>
+
+  <footer class="foot">
+    Read-only: this dashboard never writes to the car. Driver, eyes on the road. A passenger runs this screen.
+  </footer>
+</div>
+
+<!-- ============================================================ START SESSION -->
+<dialog class="modal" id="dlg-start">
+  <form method="dialog" class="modal-body" id="start-form">
+    <div class="modal-head">
+      <div><div class="label">New session</div><h2>Start a session</h2></div>
+      <button class="x" value="cancel" formnovalidate aria-label="Close">×</button>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Car</span>
+      <div class="pick" id="start-cars"></div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Data from</span>
+      <div class="seg wide" id="start-kind">
+        <button type="button" data-kind="live" class="on">The car (OBD adapter)</button>
+        <button type="button" data-kind="demo">Demo (simulated)</button>
+      </div>
+    </div>
+
+    <div id="start-live">
+      <div class="field">
+        <span class="field-label">Adapter port <button type="button" class="link" id="ports-refresh">Refresh</button></span>
+        <div class="pick ports" id="start-ports"></div>
+        <input id="start-port-custom" placeholder="Or type one, e.g. socket://192.168.0.10:35000 for a Wi-Fi adapter">
+      </div>
+      <div class="field-row">
+        <label class="field"><span class="field-label">Label <em>optional</em></span><input id="start-label" placeholder="e.g. cold-start" maxlength="30"></label>
+        <label class="field"><span class="field-label">Odometer, km <em>optional</em></span><input id="start-odo" inputmode="numeric" placeholder="e.g. 98450"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="start-basic"> Core readings only (faster updates, fewer readings)</label>
+      <p class="note-box">Ignition ON, parked. Bluetooth adapter: pair it in System Settings first, and close any phone app using it. Never run the engine in a closed garage.</p>
+    </div>
+
+    <p class="form-error" id="start-error"></p>
+    <p class="note-box warn" id="start-replace" hidden></p>
+    <div class="modal-foot">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" type="submit" id="start-go">Start</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============================================================ CAR FORM -->
+<dialog class="modal" id="dlg-car">
+  <form method="dialog" class="modal-body" id="car-form">
+    <div class="modal-head">
+      <div><div class="label" id="car-form-kicker">Garage</div><h2 id="car-form-title">Add a car</h2></div>
+      <button class="x" value="cancel" formnovalidate aria-label="Close">×</button>
+    </div>
+    <div class="field-row">
+      <label class="field"><span class="field-label">Name <em>also the folder name</em></span><input name="name" required maxlength="41" placeholder="e.g. Corolla"></label>
+      <label class="field"><span class="field-label">Registration <em class="private">private</em></span><input name="registration" maxlength="20" placeholder="Number plate"></label>
+    </div>
+    <div class="field-row three">
+      <label class="field"><span class="field-label">Make</span><input name="make" placeholder="e.g. Toyota"></label>
+      <label class="field"><span class="field-label">Model</span><input name="model" placeholder="e.g. Corolla"></label>
+      <label class="field"><span class="field-label">Year</span><input name="year" inputmode="numeric" placeholder="e.g. 2014"></label>
+    </div>
+    <div class="field-row three">
+      <label class="field"><span class="field-label">Fuel</span>
+        <select name="fuel"><option value="">—</option><option>Petrol</option><option>Diesel</option><option>Hybrid</option><option>Electric</option><option>CNG</option><option>LPG</option><option>Other</option></select>
+      </label>
+      <label class="field"><span class="field-label">Gearbox</span>
+        <select name="gearbox"><option value="">—</option><option value="automatic">Automatic</option><option value="cvt">CVT</option><option value="manual">Manual</option></select>
+      </label>
+      <label class="field"><span class="field-label">Drive</span>
+        <select name="drive"><option value="">—</option><option>FWD</option><option>RWD</option><option>AWD</option><option>4WD</option></select>
+      </label>
+    </div>
+    <div class="field-row">
+      <label class="field"><span class="field-label">Transmission <em>details</em></span><input name="transmission" list="trans-list" placeholder="e.g. 4-speed automatic"></label>
+      <label class="field"><span class="field-label">Air conditioning</span>
+        <select name="has_ac"><option value="">—</option><option value="true">Yes</option><option value="false">No</option></select>
+      </label>
+    </div>
+    <datalist id="trans-list"><option>5-speed manual</option><option>6-speed manual</option><option>3-speed automatic</option><option>4-speed automatic</option><option>CVT</option><option>Automated manual (AMT)</option><option>Dual-clutch (DCT)</option></datalist>
+    <div class="field-row">
+      <label class="field"><span class="field-label">Model code</span><input name="model_code" placeholder="From the ID plate"></label>
+      <label class="field"><span class="field-label">Engine</span><input name="engine" placeholder="e.g. 1NZ-FE, 1.5 L"></label>
+    </div>
+    <div class="field-row three">
+      <label class="field"><span class="field-label">Idle spec, r/min</span><input name="idle_rpm_spec" inputmode="numeric" placeholder="From the engine-bay label"></label>
+      <label class="field"><span class="field-label">Rev scale max</span><input name="tach_max_rpm" inputmode="numeric" placeholder="8000"></label>
+      <label class="field"><span class="field-label">Lever positions</span><input name="lever" placeholder="P R N D"></label>
+    </div>
+    <label class="field"><span class="field-label">VIN <em class="private">private</em> <em>optional; can be read from the car</em></span><input name="vin" maxlength="17"></label>
+    <label class="field"><span class="field-label">Notes</span><input name="notes" maxlength="200"></label>
+    <p class="note-box">Registration and VIN are stored in the car's <code>private/</code> folder, which git ignores. Leave a spec blank if you haven't checked it: a wrong spec is worse than none.</p>
+    <p class="form-error" id="car-error"></p>
+    <div class="modal-foot">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

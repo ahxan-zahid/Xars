@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decode · Garage</title>
+<link rel="stylesheet" href="/decode/decode.css">
+</head>
+<body>
+<div class="app">
+  <!-- Same top bar as the dashboard (tools/obd/dashboard/web/index.html), so the pages feel like one app. -->
+  <header class="topbar">
+    <a class="brand" href="/#/">
+      <span class="brand-rule"></span>
+      <div>
+        <div class="brand-name">Garage</div>
+        <div class="brand-sub">OBD telemetry</div>
+      </div>
+    </a>
+    <div class="topbar-mid">
+      <nav class="tabs" aria-label="Sections">
+        <a href="/#/" class="dash-only" hidden>Garage</a>
+        <a href="/#/live" class="dash-only" hidden><span class="tab-dot"></span>Live</a>
+        <a href="/decode/" class="on">Decode</a>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <label class="meta car-pick"><span class="k">Car</span>
+        <select id="car"><option value="">None: general info only</option></select>
+      </label>
+    </div>
+  </header>
+
+  <div class="page-head">
+    <div>
+      <div class="label">Decoder &amp; learning</div>
+      <h1 class="title" id="page-title">Trouble codes</h1>
+    </div>
+    <nav class="seg sections" aria-label="Decoder sections">
+      <button data-tab="codes" class="on">Codes</button>
+      <button data-tab="readings">Readings</button>
+      <button data-tab="raw">Raw decoder</button>
+      <button data-tab="analyse">Analyse</button>
+      <button data-tab="learn">Learn</button>
+      <button data-tab="glossary">Glossary</button>
+    </nav>
+  </div>
+
+  <main>
+    <section id="tab-codes" class="tab on" data-title="Trouble codes">
+      <p class="sub lead">Type a trouble code, or several, to see what it means, how serious it is, and what to check first,
+        cheapest first. Or search by words: <em>lean</em>, <em>misfire</em>, <em>idle</em>.</p>
+      <form id="code-form" class="row">
+        <input id="code-in" placeholder="P0171   ·   P0171 P0301   ·   misfire" autocomplete="off" spellcheck="false">
+        <button class="btn primary">Look up</button>
+      </form>
+      <div id="code-out"></div>
+
+      <article class="card" id="car-codes">
+        <div class="label">In the car</div>
+        <h2>Read or clear the car's codes</h2>
+        <p class="sub" id="cc-status">Checking for a live connection…</p>
+        <div class="row" style="margin:12px 0 0"><button class="btn" id="cc-read" disabled>Read codes from the car</button></div>
+        <div id="cc-out"></div>
+      </article>
+    </section>
+
+    <section id="tab-readings" class="tab" data-title="Live readings">
+      <p class="sub lead">Every reading the tools log: what it is, what's normal, and what it tells you.
+        <span class="tag general">General</span> ranges are guidelines for petrol cars;
+        <span class="tag car">This car</span> values come only from the car's <code>car.json</code>.</p>
+      <div class="row"><input id="read-filter" placeholder="Filter: trim, O2, temp…" autocomplete="off"></div>
+      <div id="read-out" class="grid"></div>
+    </section>
+
+    <section id="tab-raw" class="tab" data-title="Raw decoder">
+      <p class="sub lead">Paste what the adapter sends back and see how the bytes become a value, step by step.
+        With or without headers, CAN or K-line.</p>
+      <form id="raw-form" class="row">
+        <input id="raw-in" placeholder="41 0C 1A F8" autocomplete="off" spellcheck="false" class="mono">
+        <button class="btn primary">Decode</button>
+      </form>
+      <div id="raw-examples" class="chips"></div>
+      <div id="raw-out"></div>
+    </section>
+
+    <section id="tab-analyse" class="tab" data-title="Analyse a drive">
+      <p class="sub lead">Pick a saved drive: fuel trims by condition, idle per lever position, what came before each stall,
+        and safety flags. Marks made while logging (<em>D</em>, <em>R</em>, <em>AC on</em>, <em>Lights + fan on</em>) make it much better.</p>
+      <div class="row"><select id="log-pick"><option value="">Choose a car first</option></select>
+        <button id="log-go" class="btn primary">Analyse</button></div>
+      <div id="an-out"></div>
+    </section>
+
+    <section id="tab-learn" class="tab" data-title="Learn">
+      <div id="learn-list" class="lessons"></div>
+      <div id="lesson"></div>
+    </section>
+
+    <section id="tab-glossary" class="tab" data-title="Glossary">
+      <div class="row"><input id="gl-filter" placeholder="Search terms" autocomplete="off">
+        <button id="gl-quiz" class="btn">Quiz me</button></div>
+      <div id="gl-quiz-out"></div>
+      <dl id="gl-out" class="gloss panel"></dl>
+    </section>
+  </main>
+
+  <footer class="muted small">Only "Clear codes" writes to the car, and only after the checks and your typed confirmation;
+    everything else here only reads. Guidance is general for petrol cars, ranked by how common causes are in general.
+    It is not a diagnosis. Look and measure before replacing parts.</footer>
+</div>
+<script src="/decode/decode.js"></script>
+</body>
+</html>

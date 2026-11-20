@@ -1,0 +1,34 @@
+{
+  "id": "ek-wagon",
+  "name": "eK Wagon",
+  "make": "Mitsubishi",
+  "model": "eK Wagon",
+  "year": 2007,
+  "model_code": "H82W",
+  "engine": "3G83",
+  "fuel": "Petrol",
+  "transmission": "3-speed automatic",
+  "gearbox": "automatic",
+  "drive": "FWD",
+  "lever": [
+    "P",
+    "R",
+    "N",
+    "D",
+    "2",
+    "L"
+  ],
+  "idle_rpm_spec": 850,
+  "has_ac": true,
+  "fan_on_c": null,
+  "tach_max_rpm": 8000,
+  "sources": {
+    "idle_rpm_spec": "label on the car (see notes.md)",
+    "lever": "owner, 2026-11-20",
+    "transmission": "owner, 2026-11-20: P R N D 2 L lever, no O/D OFF button"
+  },
+  "unverified": [
+    "model_code",
+    "engine"
+  ]
+}

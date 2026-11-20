@@ -1,0 +1,20 @@
+{
+  "id": null,
+  "name": null,
+  "make": null,
+  "model": null,
+  "year": null,
+  "model_code": null,
+  "engine": null,
+  "fuel": "Petrol",
+  "transmission": null,
+  "gearbox": null,
+  "drive": null,
+  "lever": null,
+  "idle_rpm_spec": null,
+  "has_ac": true,
+  "fan_on_c": null,
+  "tach_max_rpm": 8000,
+  "sources": {},
+  "unverified": []
+}

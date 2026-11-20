@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Private files: keep these out of the repo
+*.private.*
+private/
+
+# Claude local settings
+.claude/settings.local.json
+
+# Python
+.venv/
+__pycache__/
