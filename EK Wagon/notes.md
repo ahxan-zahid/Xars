@@ -9,6 +9,9 @@
 - Mechanic work already done (dates unknown): spark plugs, throttle body ("carburetor") cleaned, catalytic converter cleaned, fuel pump cleaned, general cleaning.
 - **Task (added 2026-11-20):** find the speed with the best km/L, with AC off and on, and with 1 vs 5 people. Plan and results table: `obd-project.md`, "Task: best-economy speed".
 - **First assessment (medium confidence):** 12 km/L is within the expected real-world range for this car (12–15 km/L, see `obd-project.md`). 8 km/L with 5 people and AC is heavy but plausible for a 50 PS engine with a 3-speed automatic. There may not be a big fault here, but problem 2 (and the raised idle used to work around it) can cost some fuel.
+- **Fuel quality, Japan vs Pakistan (considered 2026-11-20):** probably a small factor (a few %), not the main reason real economy is below the official 18–19 km/L. On paper, Pakistani RON 92 is higher octane than Japanese regular (RON 89+), and petrol's energy per litre barely varies between grades. What could matter: bad or adulterated fuel from one station (knocking, ECU pulls timing; stick to busy branded stations) and higher-sulfur fuel slowly wearing the cat and O2 sensors (Pakistan's sulfur levels UNVERIFIED). The bigger gaps are the optimistic 10・15 mode test, heat, AC, traffic, and the car's age.
+- [ ] Read the fuel lid / owner's manual for the required grade (expected: regular, レギュラー, **UNVERIFIED**). If it says regular, premium/high-octane petrol adds cost but no economy.
+- **CVT swap considered (2026-11-20): not recommended.** The engine ECU, the gearbox's own computer, the mounts, the drive shafts and the shifter all have to match, and I'm not aware of a factory CVT for this engine (UNVERIFIED). Likely cost is more than the car is worth, a used CVT has unknown health, and the gain is maybe 10–20% (medium confidence). If economy matters that much, selling and buying a CVT kei car is the realistic route.
 
 ### 2. Stalls at stops after warm-up, in winter (for about 3 years)
 
@@ -94,11 +97,38 @@ Yes, it's possible, but a **faulty** gearbox is not the leading suspect. Medium-
 - [ ] M or MS grade? (MS is the better-equipped grade; official economy 18.4 vs 19.4 km/L.) Check the badge or auction sheet.
 - [ ] Note the RPM at a steady 80 and 100 km/h (a 3AT revs high on the highway).
 - [~] Does the 16-pin diagnostic port speak **standard OBD-II**? **Partly answered 2026-11-20:** an OBD phone app reads RPM. Still need the protocol name and the list of supported readings.
-- [ ] **Look at the OBD port pins (reminder added 2026-11-20).** Ignition OFF, torch, photo straight onto the socket face. Only note which pin positions have a metal contact; don't probe or bridge pins. Standard layout (SAE J1962): 7 = K-line, 15 = L-line, 6 + 14 = CAN, 2 (+10) = J1850 (US cars, unlikely here), 4 + 5 = ground, 16 = battery +12 V. A missing pin rules that wire out; a present pin doesn't prove it's used (some sockets are fully populated), so confirm with the protocol line from `scan.py`. Result decides whether CAN/DBC is worth pursuing (CAN only) or K-line tools are the route. Save the photo in `photos/` and record the answer under "Things learned".
+- [~] **Look at the OBD port pins (reminder added 2026-11-20).** *Mostly answered, see "Owner's check" below; pins 4 and 5 need a second look.* Ignition OFF, torch, photo straight onto the socket face. Only note which pin positions have a metal contact; don't probe or bridge pins. Standard layout (SAE J1962): 7 = K-line, 15 = L-line, 6 + 14 = CAN, 2 (+10) = J1850 (US cars, unlikely here), 4 + 5 = ground, 16 = battery +12 V. A missing pin rules that wire out; a present pin doesn't prove it's used (some sockets are fully populated), so confirm with the protocol line from `scan.py`. Result decides whether CAN/DBC is worth pursuing (CAN only) or K-line tools are the route. Save the photo in `photos/` and record the answer under "Things learned".
+  - **Attempt 1 (2026-11-20, `photos/2026-11-20_obd-port_attempt1.jpg`): inconclusive.** The camera focused on the dash trim, so the socket is blurred. At 100% zoom, the cavities show beige shapes but no clear metal shine, so I can't tell terminals from dust or plastic. Weak hint only: top-row positions 6–8 look brighter than 1–5. Don't draw conclusions from it. Retake: tap to focus on the socket, shoot from ~15–20 cm, torch held at an angle (not head-on, to avoid glare), and take one shot per row. Brushing off dust first with a dry soft brush (ignition OFF) will help.
+  - **Owner's check by eye (2026-11-20).** Face-on view, pin 1 top-left. ● = metal terminal seen, ○ = empty:
+
+    | Row | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+    |-----|---|---|---|---|---|---|---|---|
+    | Top (pins 1–8) | ● | ○ | ○ | ○ | ○ | ● | ● | ● |
+
+    | Row | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+    |-----|---|----|----|----|----|----|----|----|
+    | Bottom (pins 9–16) | ○ | ● | ○ | ● | ● | ● | ○ | ● |
+
+    What it means (taking the report at face value):
+    - **16 (battery +12 V): present.** As expected; it's what powers the adapter.
+    - **7 (K-line): present.** K-line diagnostics are possible.
+    - **6 + 14 (CAN high + low): both present.** CAN is possible too. A fitted terminal doesn't prove it's wired, but finding both halves of the pair is a stronger hint than one.
+    - **15 (L-line): empty.** Fine; L-line is optional for K-line protocols.
+    - **2 (J1850): empty.** As expected for a Japanese car.
+    - **1, 8, 10, 12, 13: manufacturer-defined.** The standard leaves these to the maker. Mitsubishi may use them for its own tools or other modules (ABS, airbag, immobilizer). **UNVERIFIED**: needs a wiring diagram for this model code.
+    - **⚠ 4 + 5 (grounds) reported empty. This doesn't add up.** Every OBD-II port needs a ground, and the adapter can't power up without one, yet it works with Android apps. Most likely the terminals at 4/5 are there but were missed (they sit in the middle of the top row, the hardest spot to light). **Recheck positions 4 and 5.**
+      - **Recheck (2026-11-20): owner confirms 4 and 5 have no terminals.** The contradiction is still **unresolved**. A standard ELM327 takes ground only from pin 4 and/or 5, so if the adapter really powers up in *this* car, there must be a ground connection there that we can't see (e.g. a terminal sitting deep in the cavity). Possible explanations, not ranked until tested:
+        1. Terminals at 4/5 are present but recessed or hidden by dust.
+        2. The adapter has never actually powered up in this car (e.g. the RPM reading came from a different car).
+        3. Non-standard Mitsubishi pinout, with ground on another pin and the adapter grounded some other way. Least likely: a standard ELM327 has no other ground path.
+      - **Orientation check (2026-11-20, owner asked "which side is up?").** The pin map above assumed the owner's "top row" was the **wide** row. The socket shape is standard (SAE J1962): the wide row is always pins 1–8 and the narrow row (slanted corners) is 9–16; face-on with the wide row up, pin 1 is top-left. In the photo the wide row is on top, but the owner's by-eye check may have been from another angle. **If the owner was looking with the wide row at the bottom (rotated 180°)**, the same description maps to terminals at **1, 3, 4, 5, 7, 9, 10, 11, 16**: power, **both grounds**, K-line, and **no CAN**. That would explain the "missing grounds" with no other assumptions, so it is now a strong candidate. Not confirmed: ask which row was on top when looking. (A mirror-image view isn't physically possible, since you can only see the socket from the front.)
+      - **Test (no tools, nothing poked in):** ignition OFF, plug the adapter in and see whether its power LED lights. Then run `scan.py`; its battery-voltage reading (`ATRV`) only works if the adapter has both power and ground. LED on + voltage reads → ground exists, so explanation 1. LED off → explanation 2 or 3, and the adapter can't work in this car as it is.
+    - **What changed:** before this check I guessed "probably K-line" (low–medium confidence). With 6 and 14 also present, I can't favour either; both K-line and CAN are possible. The protocol line from `scan.py` decides.
 
 ## Things learned about this car
 
 - 2026-11-20: It's an **automatic**: it drives in D and shifts by itself. It's a traditional torque-converter automatic, so not AGS (automated manual) and not CVT. Naturally aspirated, 2WD.
 - 2026-11-20: Correction: we first wrote it down as a manual "H-pattern". The dash-mounted zigzag shift gate on cars like this can look like an H. Quick test: 2 pedals = automatic, 3 pedals = manual.
 - 2026-11-20: A 16-pin OBD connector is present under the dash. Having the connector doesn't guarantee standard OBD-II data; Japanese kei cars from before ~2008–2010 often speak only the maker's own protocol.
+- 2026-11-20: Photo confirms the port is the standard SAE J1962 shape: two rows of 8, wider row on top, mounted under the dash facing down. Seen face-on as in the photo, pin 1 is top-left, 8 top-right, 9 bottom-left, 16 bottom-right. The socket is dusty.
 - 2026-11-20: Using the lever on a 3AT: **D** = gears 1–3, **2** = holds 1st–2nd, **L** = holds 1st. Use 2 or L on long downhills for engine braking, so the brakes don't overheat.

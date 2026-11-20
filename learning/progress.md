@@ -2,6 +2,40 @@
 
 Newest first.
 
+## 2026-11-21: Why people get an ECU cloned
+
+- Covered: what ECU cloning is; the main reason (a used replacement ECU won't start the car because it's paired to the donor car's keys); other reasons (cheaper than a new ECU plus dealer coding, keeping a tune, backups); the risks (wrong part number, bricking, theft and mileage-fraud misuse); why to prove the ECU is really dead first
+- Also covered: remote locking vs immobiliser (separate systems), transponder keys, smart keys; how an immobiliser works (key chip, antenna ring, control unit, ECU handshake), fixed-code vs challenge-response, how thieves get around them (key cloning, relay attacks, CAN injection)
+- Next: find out if our eK Wagon has an immobiliser and where it lives (key chip? warning light on the dash at key-on?); note the ECU part number from its label if it's ever accessed
+
+## 2026-11-20: Reading the OBD port pins
+
+- Covered: the standard 16-pin OBD layout (pin 1 top-left, face-on); what each pin is for (16 power, 4/5 ground, 7 K-line, 6/14 CAN); terminals vs empty cavities; why a fitted terminal hints at a wire but doesn't prove it
+- Found: owner saw terminals at 1, 6, 7, 8, 10, 12, 13, 14, 16. Both K-line and CAN are possible. Grounds 4/5 were reported empty, which can't be right, so recheck. Details in `EK Wagon/notes.md`
+- Next: recheck pins 4 and 5; pair the Bluetooth ELM327 with the Mac and run `scan.py` for the protocol line, which settles the question
+
+## 2026-11-20: Retrofitting ADAS (Toyota Safety Sense) to an older car
+
+- Covered: ADAS as a loop of sensors → computer → actuators; why the actuators (a brake unit that can brake by itself, EPS that takes steering commands, drive-by-wire, CAN messages) are the real barrier; three cases (same-generation trim upgrade = sometimes, expensive; older generation = not realistic; aftermarket warning-only = works on any car); calibration and phantom braking; openpilot needs factory ADAS hardware; insurance and liability. Notes: `learning/adas-retrofit.md`
+- Also covered: retrofitting other features, ranked by "informs vs controls" and "stand-alone vs needs the car's computers": cameras, sensors and TPMS are easy; conventional cruise is moderate (drive-by-wire vs cable throttle; brake cancel must work); traction and stability control are hard (built on the ABS unit); ABS from scratch isn't practical; push-start kits that bypass the immobiliser and airbag work should be avoided
+- Also covered: 360° surround-view cameras: factory vs aftermarket, fitting steps (mirror drilling, door cable routing, switched power, reverse/indicator signals, calibration mat), CVBS vs AHD screen compatibility, airbag-safe cable routing, stitching distortion
+- Next: check whether the eK Wagon has electric or hydraulic power steering, ABS/traction control (warning lights at key-on), and a throttle cable or drive-by-wire (look at the throttle body)
+
+## 2026-11-20: What makes a sport version different (Yaris vs GR Yaris, eK Wagon vs eK Sport)
+
+- Covered: the spectrum from styling package to homologation special; what changes mechanically (engine/turbo/intercooler, cooling, gearbox, LSD, AWD, suspension design, brakes, body); GR Yaris as the extreme example; eK Sport as a mild one. Notes: `learning/sport-versions.md`
+- Also covered: whether stock hardware survives tuning (safety margin, weakest link, turbo vs NA tuning, what fails first, brakes/tyres before power)
+- Also covered: supporting mods for a remap (health checks first; clutch/gearbox, intercooler, fuel, breathing, cooling, internals; brakes and tyres first), and why the eK Wagon's gain would be tiny
+- Also covered: cold air → denser air → more power; small economy effect via knock margin and timing; cold weather overall worse for economy; "cold air intake" kits. Notes in `learning/fuel-efficiency.md`
+- Also covered (2026-11-21): friend's car turbo on a Yamaha YBR 125: turbo sizing and lag, oil feed, lean running, air-cooled heat limits, fire risk
+- Next: read the grade off the ID plate to confirm whether ours is an M or MS (and confirm it isn't an eK Sport)
+
+## 2026-11-20: Fuel efficiency (Picanto throttle-body claim, fuel quality, same cc / different economy)
+
+- Covered: why a throttle body can't change fuelling (the ECU meters fuel; drive-by-wire); part-number supersession; octane is knock resistance, not energy (Pakistani RON 92 vs Japanese regular RON 89+); sulfur and cat/O2 sensor wear; the efficiency chain (engine thermal efficiency → gearbox → the car's needs); compression ratio, Atkinson, VVT, direct injection, idle-stop, mild hybrid; test cycles (10・15 / JC08 / WLTC) can't be compared directly. Notes: `learning/fuel-efficiency.md`
+- Found: the eK Wagon's biggest built-in efficiency handicap is probably its 3-speed automatic (medium confidence), and that's design, not a fault. Fuel quality is a small factor
+- Next: read the fuel-lid grade label; run the best-economy speed test (`EK Wagon/obd-project.md`); check fuel trims once the OBD adapter is connected
+
 ## 2026-11-20: Built the decoder and learning tools
 
 - Covered: how a trouble code is put together (P/C/B/U, generic vs maker-specific, the area digit); stored, pending and permanent codes; freeze frames; the check-engine light and self-tests packed into four bytes; hex and how the adapter's bytes become readings (RPM = (256·A + B) / 4); CAN vs K-line headers; reading fuel trims by condition (the vacuum-leak pattern)

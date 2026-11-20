@@ -164,8 +164,14 @@ function onFrame(f) {
     else if (v !== '' && v != null) L.text[k] = { v: String(v), at: e };
   }
   if ('RPM' in f.values || 'SPEED' in f.values) {
+    const point = { e, rpm: f.values.RPM ?? L.vals.RPM?.v, speed: f.values.SPEED ?? L.vals.SPEED?.v };
     const last = L.hist[L.hist.length - 1];
-    if (!last || e > last.e) L.hist.push({ e, rpm: L.vals.RPM?.v, speed: L.vals.SPEED?.v });
+    if (!last || e > last.e) L.hist.push(point);
+    else {  // arrived out of order: slot it in by time instead of dropping it
+      let i = L.hist.length - 1;
+      while (i >= 0 && L.hist[i].e > e) i--;
+      if (i < 0 || L.hist[i].e !== e) L.hist.splice(i + 1, 0, point);
+    }
   }
   if (typeof f.values.O2_B1S1 === 'number') L.o2.push({ e, v: f.values.O2_B1S1 });
   while (L.hist.length && L.hist[0].e < L.now - HISTORY_S) L.hist.shift();
@@ -331,8 +337,11 @@ function renderReadout(box, t, dt) {
 
   if (!isSupported(name)) {
     box.classList.add('unsupported');
-    setText(num, '—');
-    setText(ageEl, 'Not supported by this car');
+    box.classList.remove('stale-box', 'warnval', 'alarmval');
+    setText(num, 'Not available');
+    setText(ageEl, '');
+    if (fill) fill.style.width = '0';
+    if (name === 'VOLTAGE') setText($('#volt-caption'), '');
     return;
   }
   box.classList.remove('unsupported');
@@ -385,7 +394,7 @@ function renderMore() {
   const grid = $('#more-grid');
   if (grid.dataset.keys !== sup.join()) {
     grid.dataset.keys = sup.join();
-    grid.innerHTML = sup.map((k) => `<div class="more-item" data-more="${esc(k)}"><div class="k" title="${esc(k)}">${esc(nameOf(k))}</div><div class="v">—</div></div>`).join('');
+    grid.innerHTML = sup.map((k) => `<div class="more-item" data-more="${esc(k)}"><div class="k" title="${esc(k)}"><span class="sdot" data-dot="${esc(k)}"></span>${esc(nameOf(k))}</div><div class="v">—</div></div>`).join('');
   }
 }
 function tickMore(t) {
@@ -398,6 +407,55 @@ function tickMore(t) {
     if (div.innerHTML !== v) div.innerHTML = v;
     el.classList.toggle('stale', t - cur.at > 60);
   }
+}
+
+// ------------------------------------------------------------------ status lights
+// One light per reading: is the car actually sending it?
+//   ok    green          a value arrived recently
+//   wait  pulsing grey   connected, first value not here yet (slow readings take turns)
+//   stale amber          the car lists it as supported, but no value lately (or ever)
+//   na    red outline    this car doesn't provide it
+const DOT_TEXT = {
+  ok: 'Receiving data',
+  wait: 'Waiting for the first reading',
+  stale: 'Supported, but no data coming in',
+  na: 'Not available from this car',
+};
+
+function addDots() {
+  $$('#view-live [data-key]').forEach((box) => {
+    const label = $('.label', box);
+    if (label && !$('.sdot', label)) label.insertAdjacentHTML('afterbegin', `<span class="sdot" data-dot="${box.dataset.key}"></span>`);
+  });
+  const tl = $('.tach-center .label');
+  if (!$('.sdot', tl)) tl.insertAdjacentHTML('afterbegin', '<span class="sdot" data-dot="RPM"></span>');
+}
+
+function readingState(name, t, staleAfter) {
+  if (!isSupported(name)) return 'na';
+  const cur = name === 'VOLTAGE' ? getVal(name) : (L.vals[name] || L.text[name]);
+  if (!cur) return t > 45 ? 'stale' : 'wait';  // 45 s is plenty for every reading to have had its turn
+  return t - cur.at > staleAfter ? 'stale' : 'ok';
+}
+
+function renderDots(t) {
+  const counts = { ok: 0, wait: 0, stale: 0, na: 0 };
+  for (const el of $$('#view-live [data-dot]')) {
+    const more = el.closest('[data-more]');
+    const st = readingState(el.dataset.dot, t, more ? 90 : STALE_S);  // "everything else" refreshes slowly
+    counts[st]++;
+    if (el.dataset.st !== st) {
+      el.dataset.st = st;
+      const what = more ? nameOf(el.dataset.dot) : (el.parentElement.textContent || '').trim();
+      el.title = `${what}: ${DOT_TEXT[st]}`;
+    }
+  }
+  const parts = [['ok', 'receiving'], ['wait', 'waiting'], ['stale', 'no data'], ['na', 'not available']]
+    .filter(([k]) => counts[k])
+    .map(([k, label]) => `<span class="health-item"><span class="sdot" data-st="${k}"></span><b class="num">${counts[k]}</b> ${label}</span>`);
+  const html = parts.join('');
+  const box = $('#health');
+  if (box.innerHTML !== html) box.innerHTML = html;
 }
 
 // ------------------------------------------------------------------ alerts
@@ -1138,12 +1196,14 @@ function tick(now) {
       drawSpark();
       renderAlerts();
       tickMore(t);
+      renderDots(t);
     }
   }
   requestAnimationFrame(tick);
 }
 
 applyCar(null);
+addDots();
 wire();
 renderStatus();
 connectStream();

@@ -96,8 +96,10 @@ class Hub:
                     snap.append(("frame", {"elapsed": at, "values": {name: v}}))
             snap += [("frame", {"elapsed": e, "values": vals}) for e, vals in self.history]
             snap += [("mark", m) for m in self.recent_marks]
-        for event, data in snap:
-            q.put_nowait(_sse(event, data))
+            # Queue the history while still holding the lock, so no live reading can slip in
+            # between: a "now" point in the middle of the history made the page drop the rest.
+            for event, data in snap:
+                q.put_nowait(_sse(event, data))
         return q
 
     def unsubscribe(self, q):
