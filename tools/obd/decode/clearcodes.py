@@ -153,7 +153,7 @@ def _save(car_dir, snap, label):
     d = Path(car_dir) / "obd" / "logs"
     d.mkdir(parents=True, exist_ok=True)
     p = d / f"{datetime.now():%Y-%m-%d_%H%M%S}_codes-{label}.json"
-    p.write_text(json.dumps(snap, indent=2, default=str) + "\n")
+    p.write_text(json.dumps(snap, indent=2, default=str) + "\n", encoding="utf-8")
     return p
 
 

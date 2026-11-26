@@ -63,7 +63,7 @@ def load_profile(car_dir):
     prof = dict(DEFAULTS)
     path = car_dir / "car.json"
     if path.exists():
-        prof.update({k: v for k, v in json.loads(path.read_text()).items() if not k.startswith("_")})
+        prof.update({k: v for k, v in json.loads(path.read_text(encoding="utf-8")).items() if not k.startswith("_")})
     prof["name"] = prof["name"] or car_dir.name
     prof["folder"] = str(car_dir)
     # Accept the older key names too.

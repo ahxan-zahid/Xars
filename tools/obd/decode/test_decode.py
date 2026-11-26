@@ -185,7 +185,7 @@ def synthetic_drive(path):
             rows.append(r)
             i += 1
             t += 1.0
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         w.writerows(rows)

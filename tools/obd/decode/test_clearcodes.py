@@ -94,7 +94,7 @@ class TestClear(unittest.TestCase):
         self.assertEqual(car.sent.count("CLEAR_DTC"), 1)
         self.assertEqual(len(car.files_when_cleared), 1, "evidence must be saved BEFORE the clear is sent")
         self.assertIn("before-clear", car.files_when_cleared[0])
-        before = json.loads((self.car / "obd" / "logs" / car.files_when_cleared[0]).read_text())
+        before = json.loads((self.car / "obd" / "logs" / car.files_when_cleared[0]).read_text(encoding="utf-8"))
         self.assertEqual(before["stored"], ["P0171"])
         self.assertEqual(len(self.files()), 2)
 

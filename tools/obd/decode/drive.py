@@ -66,7 +66,7 @@ def finding(id, title, verdict, value="", detail="", alternatives=None, next_che
 
 def read_log(path):
     path = Path(path)
-    with open(path, newline="") as f:
+    with open(path, newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     cols = [c for c in (rows[0].keys() if rows else []) if c not in ("time", "elapsed_s", "note")]
     recs = []
@@ -92,7 +92,7 @@ def read_info(path):
     info = {"status": [], "freeze_dtc": [], "dist_clear": [], "protocol": None}
     if not p.exists():
         return info
-    for line in p.read_text(errors="replace").splitlines():
+    for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
         if line.startswith("Protocol:"):
             info["protocol"] = line.split(":", 1)[1].strip()
         m = re.match(r"^(STATUS|FREEZE_DTC|DISTANCE_SINCE_DTC_CLEAR)\s+(.*)$", line)
@@ -545,7 +545,7 @@ def analyse(csv_path, profile=None):
     sj = path.with_suffix(".session.json")
     if sj.exists():
         try:
-            m = json.loads(sj.read_text())
+            m = json.loads(sj.read_text(encoding="utf-8"))
             meta = {k: m.get(k) for k in ("label", "started", "odometer_km", "protocol") if k in m}
         except ValueError:
             pass

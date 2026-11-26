@@ -198,7 +198,7 @@ def save(run, profile, car_name, started, out_dir, protocol):
                 if k not in names:
                     names.append(k)
     marks = sorted(run.marks, key=lambda m: m[0])
-    with open(base.with_suffix(".csv"), "w", newline="") as f:
+    with open(base.with_suffix(".csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["time", "elapsed_s", "step"] + names + ["note"])
         mi = 0
@@ -234,7 +234,7 @@ def save(run, profile, car_name, started, out_dir, protocol):
         lines += ["", "**Answers**", ""] + [f"- {sid}: {a}" for sid, a in answers]
     lines += ["", "Verdicts follow general guidelines unless the notes say the limit came from this car's car.json. "
               "\"Worth checking\" means look closer, not replace a part.", ""]
-    base.with_suffix(".md").write_text("\n".join(lines))
+    base.with_suffix(".md").write_text("\n".join(lines), encoding="utf-8")
     return base
 
 

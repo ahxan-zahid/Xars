@@ -20,7 +20,7 @@ def glossary():
     if not GLOSSARY.exists():
         return []
     out = []
-    for line in GLOSSARY.read_text().splitlines():
+    for line in GLOSSARY.read_text(encoding="utf-8").splitlines():
         m = re.match(r"^\*\*(.+?)\*\*:\s*(.+)$", line.strip())
         if m:
             term = m.group(1).strip()
@@ -29,7 +29,7 @@ def glossary():
 
 
 def progress_md():
-    return PROGRESS.read_text() if PROGRESS.exists() else ""
+    return PROGRESS.read_text(encoding="utf-8") if PROGRESS.exists() else ""
 
 
 def _car(profile):

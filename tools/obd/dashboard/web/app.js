@@ -986,7 +986,7 @@ async function loadPorts() {
   const likely = ports.filter((p) => p.likely);
   if (!START.port || !ports.some((p) => p.path === START.port)) START.port = likely.length === 1 ? likely[0].path : null;
   box.innerHTML = ports.map((p) => `<button type="button" data-pick-port="${esc(p.path)}" class="${p.path === START.port ? 'on' : ''}">
-      <span class="t">${esc(p.path.replace('/dev/', ''))}</span><span class="s">${p.likely ? 'Looks like an OBD adapter' : 'Serial port'}</span></button>`).join('')
+      <span class="t">${esc((p.label || p.path).replace('/dev/', ''))}</span><span class="s">${p.likely ? 'Looks like an OBD adapter' : 'Serial port'}</span></button>`).join('')
     || '<span class="ports-empty">No serial ports found. Pair the Bluetooth adapter in System Settings (PIN usually 1234 or 0000), or type a Wi-Fi address below.</span>';
 }
 async function submitStart(e) {

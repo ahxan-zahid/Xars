@@ -35,14 +35,14 @@ class GarageError(ValueError):
 
 def _read_json(path):
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
 
 def _write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def car_dirs():
@@ -200,7 +200,7 @@ def _num(x):
 
 
 def read_rows(path):
-    with open(path, newline="") as f:
+    with open(path, newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -292,7 +292,7 @@ def session_detail(car_id, file, max_points=4000):
         for n in filter(None, (x.strip() for x in (r.get("note") or "").split(";"))):
             s["marks"].append({"elapsed": _num(r.get("elapsed_s")), "note": n, "auto": n == "STALL?"})
     info = p.with_suffix(".info.txt")
-    s["info"] = info.read_text()[:20000] if info.exists() else None
+    s["info"] = info.read_text(encoding="utf-8")[:20000] if info.exists() else None
     return s
 
 

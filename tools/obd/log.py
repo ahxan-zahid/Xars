@@ -83,7 +83,7 @@ def main():
     start = time.time()
     was_running = False
     i = 0
-    with open(out, "w", newline="") as f:
+    with open(out, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         try:
@@ -122,7 +122,7 @@ def main():
     except KeyboardInterrupt:
         pass
     conn.close()
-    with open(info, "a") as f:
+    with open(info, "a", encoding="utf-8") as f:
         f.write(f"== Summary ==\n{i} rows in {took:.0f} s\n" + "\n".join(plan.describe(cycle_s)) + "\n")
     print(f"Saved {i} rows to {out}")
     print(f"Details and update rates in {info}")

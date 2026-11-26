@@ -19,7 +19,6 @@ can't reach. Uses only the standard library plus python-OBD from .venv/.
 
 import argparse
 import csv
-import glob
 import json
 import math
 import queue
@@ -44,7 +43,6 @@ WEB_DIR = HERE / "web"
 STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/style.css": "style.css"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
 HISTORY_S = 900  # seconds of readings resent to a newly opened tab (matches the 15 min chart window)
-IGNORE_PORTS = ("Bluetooth-Incoming-Port", "debug-console", "RONIN")
 
 
 def _decode_api():
@@ -247,7 +245,7 @@ class LiveSource(threading.Thread):
                         "fuel_reported": ident.get("fuel"), "obd_standard": ident.get("obd_standard"),
                     })
                     cols = ["time", "elapsed_s"] + plan.columns + ["note"]
-                    f = open(out, "w", newline="")
+                    f = open(out, "w", newline="", encoding="utf-8")
                     writer = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
                     writer.writeheader()
                     start = time.time()
@@ -305,7 +303,7 @@ class LiveSource(threading.Thread):
                 f.close()
                 took = time.time() - start
                 garage.write_session_meta(out, {"ended": datetime.now().isoformat(timespec="seconds"), "rows": rows})
-                with open(info, "a") as fi:
+                with open(info, "a", encoding="utf-8") as fi:
                     fi.write(f"== Summary ==\n{rows} rows in {took:.0f} s (dashboard)\n")
                 print(f"Saved {rows} rows to {out}")
 
@@ -487,9 +485,11 @@ class Sessions:
 
 
 def list_ports():
-    ports = [p for p in glob.glob("/dev/cu.*") if not any(x in p for x in IGNORE_PORTS)]
-    likely = ("obd", "elm", "usbserial", "wchusb", "slab", "spp")
-    return [{"path": p, "likely": any(k in p.lower() for k in likely)} for p in sorted(ports)]
+    """Serial ports for the adapter picker (macOS, Windows or Linux): see common.list_ports."""
+    try:
+        return _common().list_ports()
+    except ImportError:  # python-OBD not installed: only demo sessions are possible anyway
+        return []
 
 
 # ---------------------------------------------------------------- web server

@@ -76,6 +76,19 @@ Connecting the adapter to the Mac:
 - **Wi-Fi:** join the adapter's Wi-Fi network, then use `--port socket://192.168.0.10:35000`. The Mac loses internet while joined.
 - **BLE (Bluetooth Low Energy):** won't work with python-OBD on macOS. A USB ELM327 cable is the fallback.
 
+**Windows laptop (added 2026-11-26).** The tools find the adapter's port on Windows too (`COM3`, `COM4`…), not only on the Mac.
+- Pair: Settings → Bluetooth & devices → Add device → Bluetooth, ignition ON, PIN `1234` or `0000`.
+- Windows makes **two** COM ports for a Bluetooth Classic adapter: *outgoing* (the one that reaches the adapter) and *incoming*. The tools skip the incoming one by themselves. To check by hand: Control Panel → Devices and Printers → the adapter → Properties → Hardware (or More Bluetooth settings → COM Ports), and use the **Outgoing** port.
+- If pairing works but **no COM port appears**, the adapter is probably BLE. python-OBD can't use BLE adapters on Windows either.
+- Setup and scan, from the repo folder in PowerShell:
+  ```
+  py -m venv .venv
+  .venv\Scripts\pip install obd pandas
+  .venv\Scripts\python tools\obd\scan.py --car "EK Wagon"
+  ```
+  Add `--port COM4` (your outgoing port) if it can't pick one. Everywhere these notes say `.venv/bin/python`, use `.venv\Scripts\python` on Windows.
+- Close any phone OBD app first: the adapter talks to one device at a time.
+
 **Safety:** never run the engine in a closed garage (carbon monoxide). The driver doesn't touch the laptop while moving: start the log parked, and let a passenger add notes.
 
 ## Steps

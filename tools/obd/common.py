@@ -102,27 +102,64 @@ def snapshot(conn, plan, path, heading):
         ] + plan.describe()
     for c in plan.once:
         lines.append(f"{c.name:26} {value_of(conn.query(c))}")
-    with open(path, "a") as f:
+    with open(path, "a", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n\n")
 
 
 # Serial ports on a Mac that are never the OBD adapter.
 IGNORE_PORTS = ("Bluetooth-Incoming-Port", "debug-console", "RONIN")
+# Words in a port's name or description that suggest an OBD adapter (USB chips: FTDI, CH340, CP210x).
+LIKELY_WORDS = ("obd", "elm", "usbserial", "wchusb", "slab", "spp", "ch340", "cp210", "ftdi")
+
+
+def list_ports():
+    """Serial ports that could be the adapter: [{"path", "label", "likely"}], on macOS, Windows or Linux.
+
+    On Windows a paired Bluetooth Classic adapter gets two COM ports, both called
+    "Standard Serial over Bluetooth link". Only the *outgoing* one reaches the adapter; its
+    hardware id contains the adapter's Bluetooth address, while the incoming one has 000000000000.
+    """
+    if sys.platform == "darwin":
+        paths = [p for p in glob.glob("/dev/cu.*") if not any(x in p for x in IGNORE_PORTS)]
+        return [{"path": p, "label": p, "likely": any(k in p.lower() for k in LIKELY_WORDS)} for p in sorted(paths)]
+
+    from serial.tools import list_ports as lp  # pyserial, installed with python-OBD
+
+    out = []
+    for info in lp.comports():
+        text = f"{info.device} {info.description} {info.hwid}".lower()
+        bluetooth = "bluetooth" in text or "bthenum" in text
+        if bluetooth and "000000000000" in text:
+            continue  # Windows' incoming Bluetooth port: never the adapter
+        if sys.platform.startswith("linux") and not (bluetooth or "usb" in text or "rfcomm" in text):
+            continue  # skip the built-in /dev/ttyS* ports Linux always lists
+        likely = bluetooth or any(k in text for k in LIKELY_WORDS)
+        out.append({"path": info.device, "label": f"{info.device} ({info.description})", "likely": likely})
+    if sys.platform.startswith("linux"):  # Bluetooth bound with `rfcomm bind` doesn't always show in comports()
+        known = {p["path"] for p in out}
+        out += [{"path": p, "label": p, "likely": True} for p in sorted(glob.glob("/dev/rfcomm*")) if p not in known]
+    return sorted(out, key=lambda p: p["path"])
 
 
 def find_port():
     """Guess the adapter's port. Returns a port string, or exits with advice."""
-    ports = [p for p in glob.glob("/dev/cu.*") if not any(x in p for x in IGNORE_PORTS)]
-    likely = [p for p in ports if any(k in p.lower() for k in ("obd", "elm", "usbserial", "wchusb", "slab", "spp"))]
+    ports = list_ports()
+    likely = [p for p in ports if p["likely"]]
     if len(likely) == 1:
-        return likely[0]
+        return likely[0]["path"]
     if len(ports) == 1:
-        return ports[0]
+        return ports[0]["path"]
     print("Couldn't pick the adapter's port automatically.")
-    print("Ports found:", ports or "none")
+    print("Ports found:" + ("".join(f"\n  {p['label']}" for p in ports) if ports else " none"))
     print("Run again with --port, e.g.:")
-    print("  --port /dev/cu.OBDII-SPPDev           (Bluetooth, after pairing)")
-    print("  --port /dev/cu.usbserial-XXXX         (USB cable)")
+    if sys.platform == "win32":
+        print("  --port COM5                           (Bluetooth after pairing, or USB cable: see Device Manager)")
+    elif sys.platform == "darwin":
+        print("  --port /dev/cu.OBDII-SPPDev           (Bluetooth, after pairing)")
+        print("  --port /dev/cu.usbserial-XXXX         (USB cable)")
+    else:
+        print("  --port /dev/rfcomm0                   (Bluetooth, after pairing and `rfcomm bind`)")
+        print("  --port /dev/ttyUSB0                   (USB cable)")
     print("  --port socket://192.168.0.10:35000    (Wi-Fi adapter, after joining its network)")
     sys.exit(1)
 

@@ -61,7 +61,7 @@ def main():
     print("\n" + report)
 
     out = logs / f"scan_{datetime.now():%Y-%m-%d_%H%M%S}.txt"
-    out.write_text(report + "\n")
+    out.write_text(report + "\n", encoding="utf-8")
     print(f"\nSaved to {out}")
 
 
